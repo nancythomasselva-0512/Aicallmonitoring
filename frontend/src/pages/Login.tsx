@@ -12,27 +12,38 @@ export default function Login() {
     e.preventDefault();
     try {
       const res = await axios.post('http://localhost:5000/api/auth/login', { phone, password });
+      setError(''); // Clear error on success
       localStorage.setItem('token', res.data.token);
-      localStorage.setItem('role', res.data.user.role);
-      navigate('/admin');
+      const userRole = res.data.user.role;
+      localStorage.setItem('role', userRole);
+      
+      if (userRole === 'ADMIN') {
+        navigate('/admin');
+      } else {
+        navigate('/user');
+      }
     } catch (err: any) {
       setError(err.response?.data?.error || 'Login failed');
     }
   };
 
   return (
-    <div className="flex h-screen items-center justify-center bg-black">
-      <form onSubmit={handleLogin} className="bg-white/5 p-8 rounded-2xl border border-white/10 w-96 flex flex-col gap-4">
-        <h2 className="text-2xl font-bold text-white text-center mb-4">Admin Login</h2>
+    <div className="flex h-screen items-center justify-center bg-white">
+      <form onSubmit={handleLogin} className="bg-slate-50 p-8 rounded-2xl border border-slate-200 w-96 flex flex-col gap-4 shadow-xl">
+        <div className="flex items-center justify-center gap-2 mb-4">
+           <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-force-white font-black text-xl">N</div>
+           <span className="text-2xl font-bold text-slate-800 tracking-tight">Arogya<span className="text-primary">Now</span></span>
+        </div>
+        <h2 className="text-lg font-bold text-slate-500 text-center mb-2">Welcome Back</h2>
         {error && <div className="bg-red-500/20 text-red-400 p-3 rounded-lg text-sm text-center">{error}</div>}
         <div>
-          <label className="text-xs text-slate-400 uppercase tracking-widest font-bold block mb-2">Admin ID (Phone)</label>
+          <label className="text-xs text-slate-400 uppercase tracking-widest font-bold block mb-2">Contact Number</label>
           <input 
             type="text" 
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary"
-            placeholder="admin"
+            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-800 focus:outline-none focus:border-secondary transition-colors"
+            placeholder="Your 10-digit number"
           />
         </div>
         <div>
@@ -41,12 +52,12 @@ export default function Login() {
             type="password" 
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary"
+            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-800 focus:outline-none focus:border-secondary transition-colors"
             placeholder="••••••••"
           />
         </div>
-        <button type="submit" className="w-full bg-primary text-black font-bold py-3 rounded-xl mt-4 hover:bg-yellow-400 transition-colors">
-          Authenticate
+        <button type="submit" className="w-full bg-primary text-force-white font-bold py-3 rounded-xl mt-4 hover:bg-secondary transition-colors shadow-lg shadow-primary/20">
+          Sign In
         </button>
       </form>
     </div>

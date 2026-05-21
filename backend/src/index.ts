@@ -4,6 +4,12 @@ import http from 'http';
 import { PrismaClient } from '@prisma/client';
 import { initSocket } from './utils/socket';
 import callRoutes from './routes/callRoutes';
+import appointmentRoutes from './routes/appointmentRoutes';
+import authRoutes from './routes/authRoutes';
+import { authenticateToken } from './utils/authMiddleware';
+import healthRoutes from './routes/healthRoutes';
+import aiRoutes from './routes/aiRoutes';
+import { initVoiceStreamServer } from './services/voiceStreamHandler';
 import 'dotenv/config';
 
 const prisma = new PrismaClient();
@@ -13,23 +19,22 @@ const server = http.createServer(app);
 // Initialize Socket.io
 initSocket(server);
 
+// Initialize Twilio Media Stream WebSocket Handler
+initVoiceStreamServer(server);
+
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
-app.use(express.json()); // For regular REST API requests
+app.use(cors({ origin: '*' }));
+app.use(express.json());
 app.use(express.urlencoded({ extended: true })); // IMPORTANT: Twilio sends application/x-www-form-urlencoded
-
-import authRoutes from './routes/authRoutes';
-import { authenticateToken } from './utils/authMiddleware';
 
 app.use('/api/auth', authRoutes);
 
 // Use modular routes
 app.use('/api/call', callRoutes);
-import healthRoutes from './routes/healthRoutes';
 app.use('/api/health', healthRoutes);
-import aiRoutes from './routes/aiRoutes';
 app.use('/api/ai', aiRoutes);
+app.use('/api/appointments', appointmentRoutes);
 
 // Original Users endpoint
 app.get('/api/users', authenticateToken, async (req, res) => {

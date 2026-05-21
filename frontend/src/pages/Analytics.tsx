@@ -6,7 +6,7 @@ import {
 } from 'recharts';
 import { Activity, BarChart3, PieChart as PieIcon, TrendingUp } from 'lucide-react';
 
-const COLORS = ['#FCE100', '#6366f1', '#a855f7', '#ec4899', '#14b8a6', '#f59e0b', '#10b981'];
+const COLORS = ['#00AEEF', '#003366', '#6366f1', '#a855f7', '#ec4899', '#14b8a6', '#f59e0b', '#10b981'];
 
 export default function Analytics() {
   const [stats, setStats] = useState<any>(null);
@@ -159,8 +159,8 @@ export default function Analytics() {
                 />
                 <defs>
                   <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#FCE100" stopOpacity={1} />
-                    <stop offset="100%" stopColor="#FCE100" stopOpacity={0.4} />
+                    <stop offset="0%" stopColor="var(--secondary-color)" stopOpacity={1} />
+                    <stop offset="100%" stopColor="var(--secondary-color)" stopOpacity={0.4} />
                   </linearGradient>
                 </defs>
               </BarChart>
@@ -182,8 +182,8 @@ export default function Analytics() {
             <AreaChart data={mockTimeData}>
               <defs>
                 <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#FCE100" stopOpacity={0.2}/>
-                  <stop offset="95%" stopColor="#FCE100" stopOpacity={0}/>
+                  <stop offset="5%" stopColor="var(--secondary-color)" stopOpacity={0.2}/>
+                  <stop offset="95%" stopColor="var(--secondary-color)" stopOpacity={0}/>
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
@@ -210,7 +210,7 @@ export default function Analytics() {
               <Area 
                 type="monotone" 
                 dataKey="calls" 
-                stroke="#FCE100" 
+                stroke="var(--secondary-color)" 
                 strokeWidth={4} 
                 fillOpacity={1} 
                 fill="url(#areaGradient)" 

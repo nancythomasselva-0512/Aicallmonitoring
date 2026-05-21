@@ -2,12 +2,24 @@ import twilio from 'twilio';
 
 const VoiceResponse = twilio.twiml.VoiceResponse;
 
+export const generateRealtimeVoiceTwiML = (host: string) => {
+  const twiml = new VoiceResponse();
+  
+  // Start the stream (Pipecat Orchestration)
+  const connect = twiml.connect();
+  connect.stream({
+    url: `wss://${host.split(':')[0]}:5001/pipecat-stream`,
+  });
+
+  return twiml.toString();
+};
+
 export const generateGreetingTwiML = () => {
   const twiml = new VoiceResponse();
-  twiml.say({ voice: 'Polly.Amy-Neural' }, "Hello! Welcome to the AI-Powered Call Center. How can I assist you today?");
   
-  // Use <Gather> to listen for user input (Speech-to-Text)
-  const gather = twiml.gather({
+  twiml.say({ voice: 'Polly.Joanna-Neural' }, "Hello! I am Praveen, your AI medical support assistant. How can I assist you today?");
+  
+  twiml.gather({
     input: ['speech'],
     action: '/api/call/gather',
     method: 'POST',
@@ -20,7 +32,7 @@ export const generateGreetingTwiML = () => {
 
 export const generateResponseTwiML = (text: string) => {
   const twiml = new VoiceResponse();
-  twiml.say({ voice: 'Polly.Amy-Neural' }, text);
+  twiml.say({ voice: 'Polly.Joanna-Neural' }, text);
   
   // Keep listening for more input after responding
   twiml.gather({
@@ -36,12 +48,13 @@ export const generateResponseTwiML = (text: string) => {
 
 export const generateFallbackTwiML = () => {
   const twiml = new VoiceResponse();
-  twiml.say({ voice: 'Polly.Amy-Neural' }, "I'm sorry, I didn't catch that. Could you please repeat?");
+  twiml.say({ voice: 'Polly.Joanna-Neural' }, "I'm sorry, I didn't catch that. Could you please repeat?");
   twiml.gather({
     input: ['speech'],
     action: '/api/call/gather',
     method: 'POST',
     timeout: 5,
+    speechTimeout: 'auto',
   });
   return twiml.toString();
 };
@@ -55,7 +68,7 @@ export const updateLiveCall = async (callSid: string, message: string) => {
 
   const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
   const twiml = new VoiceResponse();
-  twiml.say({ voice: 'Polly.Amy-Neural' }, message);
+  twiml.say({ voice: 'Polly.Joanna-Neural' }, message);
   
   // After speaking admin message, keep the call open to hear parent response
   twiml.gather({

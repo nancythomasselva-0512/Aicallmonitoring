@@ -87,3 +87,18 @@ model Payment {
 
   user User @relation(fields: [userId], references: [id])
 }
+
+model Appointment {
+  id           String   @id @default(uuid())
+  patientName  String
+  patientPhone String
+  patientAge   Int
+  patientGender String
+  hospital     String
+  department   String
+  date         String
+  time         String
+  reason       String
+  status       String   @default("PENDING") // PENDING, CONFIRMED, COMPLETED, CANCELLED
+  createdAt    DateTime @default(now())
+}

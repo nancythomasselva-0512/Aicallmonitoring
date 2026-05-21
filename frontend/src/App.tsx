@@ -3,7 +3,7 @@ import { Routes, Route, Navigate, useNavigate, useLocation, Link, Outlet } from 
 import { 
   LayoutDashboard, PhoneCall, Users, BarChart3, 
   Settings, PhoneIncoming, Bell, Search, User, Activity, HeartPulse, LogOut, Radio,
-  Sun, Moon
+  Sun, Moon, MessageSquare
 } from 'lucide-react';
 import Dashboard from './pages/Dashboard';
 import CallLogs from './pages/CallLogs';
@@ -13,7 +13,10 @@ import Simulator from './pages/Simulator';
 import UserDashboard from './pages/UserDashboard';
 import Login from './pages/Login';
 import LiveCalls from './pages/LiveCalls';
+import Landing from './pages/Landing';
 import WebVoiceButton from './components/WebVoiceButton';
+import SpeakWithPraveen from './pages/SpeakWithPraveen';
+import Appointment from './pages/Appointment';
 
 // ─── Sidebar ─────────────────────────────────────────────────────────────────
 const Sidebar = ({ role }: { role: string }) => {
@@ -23,6 +26,7 @@ const Sidebar = ({ role }: { role: string }) => {
   const adminNavItems = [
     { icon: LayoutDashboard, label: 'Systems',   path: '/admin' },
     { icon: Radio,           label: 'Live Calls', path: '/admin/live-calls' },
+    { icon: MessageSquare,   label: 'AI Voice Guide', path: '/praveen-ai' },
     { icon: PhoneCall,       label: 'History',    path: '/admin/history' },
     { icon: Users,           label: 'Directory',  path: '/admin/directory' },
     { icon: BarChart3,       label: 'Analytics',  path: '/admin/analytics' },
@@ -30,7 +34,7 @@ const Sidebar = ({ role }: { role: string }) => {
   ];
 
   const userNavItems = [
-    { icon: HeartPulse, label: 'Health Overview', path: '/user' },
+    { icon: HeartPulse, label: 'Visitor Onboarding', path: '/user' },
   ];
 
   const navItems = role === 'ADMIN' ? adminNavItems : userNavItems;
@@ -59,12 +63,12 @@ const Sidebar = ({ role }: { role: string }) => {
     }}>
       {/* Logo */}
       <div style={{ padding: '32px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-        <div style={{ width: '48px', height: '48px', borderRadius: '16px', background: 'linear-gradient(135deg, #facc15, #ca8a04)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '24px', color: '#000' }}>
-          N
+        <div style={{ width: '48px', height: '48px', borderRadius: '16px', background: 'linear-gradient(135deg, var(--secondary-color), var(--primary-color))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '24px', color: '#fff' }}>
+          M
         </div>
         <div>
-          <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-title)', display: 'block' }}>Nexus</span>
-          <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.15em' }}>Health Systems</span>
+          <span style={{ fontSize: '18px', fontWeight: 700, color: '#FFFFFF', display: 'block' }}>MCC-MRF</span>
+          <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.15em' }}>Innovation Park</span>
         </div>
       </div>
 
@@ -90,15 +94,15 @@ const Sidebar = ({ role }: { role: string }) => {
                 fontWeight: 700,
                 fontSize: '14px',
                 transition: 'all 0.2s',
-                background: active ? '#FCE100' : 'transparent',
-                color: active ? '#000' : 'var(--text-muted)',
-                border: active ? '1px solid #FCE100' : '1px solid transparent',
+                background: active ? 'var(--secondary-color)' : 'transparent',
+                color: active ? 'var(--active-text)' : 'rgba(255, 255, 255, 0.7)',
+                border: active ? '1px solid var(--secondary-color)' : '1px solid transparent',
                 cursor: 'pointer',
                 position: 'relative',
                 zIndex: 201,
               }}
             >
-              <item.icon size={20} style={{ color: active ? '#000' : 'var(--text-muted)', flexShrink: 0 }} />
+              <item.icon size={20} style={{ color: active ? 'var(--active-text)' : 'rgba(255, 255, 255, 0.7)', flexShrink: 0 }} />
               <span>{item.label}</span>
             </Link>
           );
@@ -122,8 +126,8 @@ const Sidebar = ({ role }: { role: string }) => {
               gap: '12px', 
               padding: '12px 16px', 
               borderRadius: '12px', 
-              color: isActive('/admin/simulator') ? '#000' : 'var(--text-muted)', 
-              background: isActive('/admin/simulator') ? '#FCE100' : 'transparent',
+              color: isActive('/admin/simulator') ? 'var(--active-text)' : 'rgba(255, 255, 255, 0.7)', 
+              background: isActive('/admin/simulator') ? 'var(--secondary-color)' : 'transparent',
               textDecoration: 'none',
               cursor: 'pointer', 
               transition: 'all 0.2s' 
@@ -131,7 +135,7 @@ const Sidebar = ({ role }: { role: string }) => {
             onMouseOver={(e) => { if(!isActive('/admin/simulator')) e.currentTarget.style.background = 'var(--glass-bg)'; }}
             onMouseOut={(e) => { if(!isActive('/admin/simulator')) e.currentTarget.style.background = 'transparent'; }}
           >
-            <Settings size={20} style={{ color: isActive('/admin/simulator') ? '#000' : 'var(--text-muted)' }} />
+            <Settings size={20} style={{ color: isActive('/admin/simulator') ? 'var(--active-text)' : 'rgba(255, 255, 255, 0.7)' }} />
             <span style={{ fontWeight: 600, fontSize: '14px' }}>Parameters</span>
           </Link>
         )}
@@ -175,7 +179,7 @@ const Topbar = ({ role, setRole, theme, toggleTheme }: { role: string; setRole: 
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-        <WebVoiceButton userType={role === 'ADMIN' ? 'admin' : 'parent'} />
+        <WebVoiceButton />
 
         {/* Theme Toggle */}
         <button 
@@ -198,20 +202,38 @@ const Topbar = ({ role, setRole, theme, toggleTheme }: { role: string; setRole: 
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, borderRight: '1px solid var(--border-color)', paddingRight: '24px', color: 'var(--text-muted)' }}>
           <Bell size={20} />
-          <Activity size={20} />
         </div>
 
-        {/* User / Logout */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }} onClick={handleLogout}>
-          <div style={{ textAlign: 'right' }}>
-            <p style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-title)' }}>{role === 'ADMIN' ? 'Commander' : 'Family Member'}</p>
-            <p style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', display: 'flex', alignItems: 'center', gap: '4px', justifyContent: 'flex-end' }}>
-              <LogOut size={10} /> Logout
-            </p>
-          </div>
-          <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'var(--glass-bg)', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
+        <div 
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', cursor: 'pointer' }} 
+          onClick={handleLogout}
+        >
+          <div style={{ 
+            width: '40px', 
+            height: '40px', 
+            borderRadius: '12px', 
+            background: 'var(--glass-bg)', 
+            border: '1px solid var(--border-color)', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center', 
+            color: 'var(--text-muted)',
+            transition: 'all 0.2s'
+          }}>
             <User size={20} />
           </div>
+          <p style={{ 
+            fontSize: '9px', 
+            color: 'var(--text-muted)', 
+            fontWeight: 800, 
+            textTransform: 'uppercase', 
+            letterSpacing: '0.1em', 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '4px' 
+          }}>
+            <LogOut size={10} /> Logout
+          </p>
         </div>
       </div>
     </header>
@@ -281,7 +303,10 @@ export default function App() {
   return (
     <Routes>
       {/* Public */}
+      <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/appointment" element={<Appointment />} />
+      <Route path="/praveen-ai" element={<SpeakWithPraveen />} />
 
       {/* Admin section — shared layout, child pages swap via <Outlet /> */}
       <Route element={<RequireAdmin role={role} setRole={setRole} theme={theme} toggleTheme={toggleTheme} />}>
@@ -298,19 +323,8 @@ export default function App() {
         <Route path="/user" element={<UserDashboard />} />
       </Route>
 
-      {/* Root redirect */}
-      <Route
-        path="/"
-        element={
-          <Navigate
-            to={localStorage.getItem('token') && localStorage.getItem('role') === 'ADMIN' ? '/admin' : '/login'}
-            replace
-          />
-        }
-      />
-
       {/* Fallback */}
-      <Route path="*" element={<Navigate to="/admin" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

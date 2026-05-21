@@ -1,294 +1,475 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Mic, MicOff, X } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Mic, MicOff, Phone, BrainCircuit,
+  Radio, PhoneOff, ShieldCheck, Delete, X, Smartphone
+} from 'lucide-react';
 import axios from 'axios';
+import { Device, Call } from '@twilio/voice-sdk';
+import { motion, AnimatePresence } from 'framer-motion';
 
-declare global {
-  interface Window {
-    SpeechRecognition: any;
-    webkitSpeechRecognition: any;
-  }
-}
+type CallStatus = 'offline' | 'initializing' | 'ready' | 'calling' | 'connected' | 'ended' | 'error';
 
-type Step = 'idle' | 'menu' | 'awaiting_problem' | 'processing';
+// ─── Waveform Animation ──────────────────────────────────────────────────────
 
-const VoiceOrb = ({ isSpeaking, isListening }: { isSpeaking: boolean, isListening: boolean }) => (
-  <div className="relative w-20 h-20 mx-auto mb-6 flex items-center justify-center">
-    <div 
-      className={`absolute inset-0 rounded-full bg-gradient-to-tr from-blue-500 to-purple-600 blur-md opacity-60 ${isSpeaking || isListening ? 'animate-[pulseOrb_2s_ease-in-out_infinite]' : ''}`}
-      style={{
-        boxShadow: '0 0 30px rgba(59, 130, 246, 0.4)',
-      }}
-    />
-    <div className="w-full h-full rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center relative border border-white/20">
-       <div className="absolute inset-1 rounded-full bg-[#141e32]" />
-       {isListening ? (
-         <Mic size={28} className="text-white relative z-10 animate-bounce" />
-       ) : isSpeaking ? (
-         <div className="flex gap-1.5 relative z-10">
-            {[1, 2, 3].map(i => (
-              <div key={i} className="w-1 bg-white rounded-full animate-pulse" style={{ height: '14px', animationDelay: `${i * 0.1}s` }} />
-            ))}
-         </div>
-       ) : (
-         <div className="w-2 h-2 rounded-full bg-blue-400/50 relative z-10" />
-       )}
-    </div>
+const Waveform = ({ isActive }: { isActive: boolean }) => (
+  <div className="flex items-center justify-center gap-1 h-12">
+    {[...Array(12)].map((_, i) => (
+      <motion.div
+        key={i}
+        animate={isActive ? {
+          height: [10, Math.random() * 40 + 10, 10],
+          opacity: [0.3, 1, 0.3],
+        } : { height: 4, opacity: 0.2 }}
+        transition={{
+          repeat: Infinity,
+          duration: 0.5 + Math.random() * 0.5,
+          ease: "easeInOut"
+        }}
+        className="w-1.5 bg-green-400 rounded-full"
+      />
+    ))}
   </div>
 );
 
-export default function WebVoiceButton({ userType = 'parent' }: { userType?: string }) {
-  const [isListening, setIsListening] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [currentStep, setCurrentStep] = useState<Step>('idle');
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [isKeypadOpen, setIsKeypadOpen] = useState(false);
-  const [recognition, setRecognition] = useState<any>(null);
+// ─── Inline AI Avatar (no external image needed) ─────────────────────────────
 
-  const currentStepRef = React.useRef<Step>('idle');
-  const selectedOptionRef = React.useRef<number | null>(null);
-  const userTypeRef = React.useRef(userType);
+const AIAvatar = ({ isConnected }: { isConnected: boolean }) => (
+  <div
+    style={{
+      width: 96, height: 96, borderRadius: '50%',
+      background: 'linear-gradient(135deg, #6366f1, #8b5cf6, #06b6d4)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      border: isConnected ? '4px solid #22c55e' : '4px solid rgba(255,255,255,0.1)',
+      boxShadow: isConnected ? '0 0 30px rgba(34,197,94,0.3)' : 'none',
+      transition: 'all 0.4s',
+      fontSize: 40,
+      position: 'relative' as const
+    }}
+  >
+    🤖
+  </div>
+);
 
-  useEffect(() => { currentStepRef.current = currentStep; }, [currentStep]);
-  useEffect(() => { selectedOptionRef.current = selectedOption; }, [selectedOption]);
-  useEffect(() => { userTypeRef.current = userType; }, [userType]);
+// ─── MAIN DIALER COMPONENT ───────────────────────────────────────────────────
 
-  const IVR_MENU = `
-    Welcome to Nexus Health System.
-    Press 1 for general health query,
-    Press 2 for symptoms,
-    Press 3 for medication issues,
-    Press 4 for appointment,
-    Press 5 for emergency,
-    Press 6 for complaints,
-    Press 7 for feedback,
-    Press 8 for other medical queries,
-    Press 9 to talk to admin.
-  `;
+export default function WebVoiceButton() {
+  const [device, setDevice] = useState<Device | null>(null);
+  const [activeCall, setActiveCall] = useState<Call | null>(null);
+  const [status, setStatus] = useState<CallStatus>('offline');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  
+  const [dialedNumber, setDialedNumber] = useState('');
+  const [timer, setTimer] = useState(0);
+  const [isMuted, setIsMuted] = useState(false);
+  
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const deviceRef = useRef<Device | null>(null);
 
-  const speakText = useCallback((text: string, onEnd?: () => void) => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      utterance.onstart = () => setIsSpeaking(true);
-      utterance.onend = () => {
-        setIsSpeaking(false);
-        if (onEnd) onEnd();
-      };
-      utterance.onerror = (err) => {
-        console.error('Speech synthesis error:', err);
-        setIsSpeaking(false);
-      };
-      window.speechSynthesis.speak(utterance);
-    }
-  }, []);
-
-  const startListening = useCallback((rec: any) => {
-    if (!rec) return;
-    try {
-      rec.start();
-      setIsListening(true);
-    } catch (err) {
-      console.error('Recognition start error:', err);
-    }
-  }, []);
-
-  const detectOption = (text: string): number | null => {
-    const lower = text.toLowerCase();
-    const map: Record<string, number> = {
-      'one': 1, '1': 1, 'two': 2, '2': 2, 'three': 3, '3': 3,
-      'four': 4, '4': 4, 'five': 5, '5': 5, 'six': 6, '6': 6,
-      'seven': 7, '7': 7, 'eight': 8, '8': 8, 'nine': 9, '9': 9,
+  // ─── CLEANUP ───────────────────────────────────────────────────────────────
+  useEffect(() => {
+    return () => {
+      if (activeCall) activeCall.disconnect();
+      if (deviceRef.current) deviceRef.current.destroy();
+      if (timerRef.current) clearInterval(timerRef.current);
     };
-    for (const key in map) {
-      if (lower.includes(key)) return map[key];
+  }, []);
+
+  // ─── TWILIO LOGIC ──────────────────────────────────────────────────────────
+
+  const initializeDevice = async () => {
+    setStatus('initializing');
+    setError(null);
+    try {
+      const res = await axios.get('http://localhost:5000/api/call/token');
+      const { token } = res.data;
+
+      if (!token) {
+        throw new Error('No token received. Check backend Twilio config.');
+      }
+
+      const newDevice = new Device(token, {
+        codecPreferences: [Call.Codec.Opus, Call.Codec.PCMU],
+        enableIceRestart: true,
+      });
+
+      newDevice.on('registered', () => {
+        console.log('Twilio Device Registered');
+        setStatus('ready');
+      });
+
+      newDevice.on('error', (err: any) => {
+        console.error('Twilio Device Error:', err);
+        if (err.message?.includes('destroyed')) {
+          setStatus('offline');
+          setDevice(null);
+          deviceRef.current = null;
+        } else {
+          setError(`System Error: ${err.message}`);
+          setStatus('error');
+        }
+      });
+
+      await newDevice.register();
+      setDevice(newDevice);
+      deviceRef.current = newDevice;
+    } catch (err: any) {
+      console.error('Initialization Failed:', err);
+      setError(`Connection failed: ${err.message}`);
+      setStatus('error');
     }
-    return null;
   };
 
-  const processFinalInteraction = useCallback(async (text: string) => {
-    setIsLoading(true);
-    setCurrentStep('processing');
-    try {
-      const res = await axios.post('http://localhost:5000/api/ai/voice', { 
-        text, 
-        userType: userTypeRef.current,
-        option: selectedOptionRef.current
-      });
-      
-      const { response } = res.data;
-      speakText(response, () => {
-        setTimeout(() => {
-            setIsKeypadOpen(false);
-            setCurrentStep('idle');
-            setSelectedOption(null);
-        }, 1500);
-      });
-    } catch (error) {
-      console.error('Failed to process voice:', error);
-      speakText("I'm sorry, there was a network error. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [speakText]);
-
-  const handleOptionSelected = useCallback((option: number, rec?: any) => {
-    window.speechSynthesis.cancel();
-    if (rec) {
-        try { rec.stop(); } catch(e) {}
-    }
-    setIsListening(false);
-    setSelectedOption(option);
-    selectedOptionRef.current = option;
-    
-    if (option === 9) {
-      setIsKeypadOpen(false);
-      setCurrentStep('idle');
-      window.location.href = "tel:+919600097807";
+  const startCall = async () => {
+    if (!device) return;
+    if ((device as any).state === 'destroyed') {
+      await initializeDevice();
       return;
     }
 
-    setCurrentStep('awaiting_problem');
-    speakText("Please describe your problem", () => {
-      startListening(rec);
-    });
-  }, [speakText, startListening]);
+    setStatus('calling');
+    setError(null);
+    try {
+      const call = await device.connect({
+        params: { To: 'Praveen-AI-Medical-Interface' }
+      });
 
-  useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const recognitionInstance = new SpeechRecognition();
-      recognitionInstance.continuous = false;
-      recognitionInstance.interimResults = false;
-      recognitionInstance.lang = 'en-US';
+      call.on('accept', () => {
+        console.log('Call Connected');
+        setStatus('connected');
+        startTimer();
+      });
 
-      recognitionInstance.onresult = async (event: any) => {
-        const text = event.results[0][0].transcript;
-        console.log('Recognized speech:', text);
-        setIsListening(false);
-        
-        if (currentStepRef.current === 'menu') {
-          const option = detectOption(text);
-          if (option) {
-            handleOptionSelected(option, recognitionInstance);
-          } else {
-            speakText("I didn't catch that. Please select an option from 1 to 9.", () => {
-              startListening(recognitionInstance);
-            });
-          }
-        } else if (currentStepRef.current === 'awaiting_problem') {
-          await processFinalInteraction(text);
-        }
-      };
+      call.on('disconnect', () => {
+        console.log('Call Ended');
+        handleCallEnd();
+      });
 
-      recognitionInstance.onerror = (event: any) => {
-        console.error('Speech recognition error:', event.error);
-        setIsListening(false);
-        if (event.error !== 'no-speech' && event.error !== 'aborted') {
-          speakText("I couldn't hear you clearly. Could you please try again?");
-        }
-      };
+      call.on('error', (err: any) => {
+        console.error('Call Error:', err);
+        setError(`Call Error: ${err.message}`);
+        handleCallEnd();
+      });
 
-      setRecognition(recognitionInstance);
+      setActiveCall(call);
+    } catch (err: any) {
+      setError(`Failed: ${err.message}`);
+      setStatus('ready');
     }
-  }, []);
-
-  const handleStartVoice = () => {
-    setIsKeypadOpen(true);
-    setCurrentStep('menu');
-    currentStepRef.current = 'menu';
-    speakText(IVR_MENU, () => {
-      startListening(recognition);
-    });
   };
 
-  const closeModal = () => {
-    setIsKeypadOpen(false);
-    setCurrentStep('idle');
-    window.speechSynthesis.cancel();
-    if (recognition) { try { recognition.stop(); } catch(e) {} }
+  const handleCallEnd = () => {
+    setStatus('ready');
+    setActiveCall(null);
+    setTimer(0);
+    stopTimer();
+    setIsMuted(false);
   };
+
+  const hangup = () => {
+    if (activeCall) activeCall.disconnect();
+  };
+
+  const sendDigit = (digit: string) => {
+    setDialedNumber(prev => prev + digit);
+    if (activeCall) {
+      console.log("DTMF Sent:", digit);
+      activeCall.sendDigits(digit);
+    }
+  };
+
+  const deleteDigit = () => {
+    setDialedNumber(prev => prev.slice(0, -1));
+  };
+
+  const startTimer = () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => setTimer(t => t + 1), 1000);
+  };
+
+  const stopTimer = () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+  };
+
+  const formatTimer = (s: number) => {
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const toggleMute = () => {
+    if (activeCall) {
+      const newMute = !isMuted;
+      activeCall.mute(newMute);
+      setIsMuted(newMute);
+    }
+  };
+
+  const statusLabel: Record<CallStatus, string> = {
+    offline: 'Setup Required',
+    initializing: 'Connecting...',
+    ready: 'Ready to Call',
+    calling: 'Calling...',
+    connected: 'Connected',
+    ended: 'Call Ended',
+    error: 'Error'
+  };
+
+  // ─── UI ────────────────────────────────────────────────────────────────────
 
   return (
     <>
-      <button
-        id="start-voice-interaction"
-        onClick={handleStartVoice}
-        disabled={isLoading || isSpeaking || isListening || isKeypadOpen}
-        style={{ 
-          background: 'var(--glass-bg)', 
-          border: '1px solid var(--border-color)',
-          color: isKeypadOpen ? 'var(--primary-color)' : 'var(--text-title)',
-          transition: 'all 0.3s'
+      {/* Floating Entry Button */}
+      <motion.button
+        whileHover={{ scale: 1.1 }}
+        whileTap={{ scale: 0.9 }}
+        onClick={() => setIsModalOpen(true)}
+        style={{
+          position: 'fixed', bottom: 32, right: 32,
+          width: 64, height: 64,
+          background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+          borderRadius: '50%',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          boxShadow: '0 8px 32px rgba(99,102,241,0.4)',
+          zIndex: 9000, border: 'none', cursor: 'pointer',
+          color: 'white'
         }}
-        className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold active:scale-95 group"
       >
-        <Mic size={18} className={isKeypadOpen ? 'text-primary' : 'group-hover:text-primary transition-colors'} />
-        <span className={isKeypadOpen ? 'text-primary' : 'group-hover:text-primary transition-colors'}>Voice Assistant</span>
-      </button>
+        <Smartphone size={28} />
+      </motion.button>
 
-      {isKeypadOpen && (
-        <div 
-          className="modal-overlay fixed top-0 left-0 w-full h-[100vh] z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-[6px] animate-in fade-in duration-300 pointer-events-auto"
-          onClick={closeModal}
-        >
-          <div 
-            className="w-[300px] p-6 rounded-[24px] relative shadow-[0_0_50px_rgba(0,0,0,0.5)] animate-in zoom-in-95 duration-200 m-0"
-            style={{ 
-              background: 'var(--bg-surface)', 
-              border: '1px solid var(--border-color)',
-              color: 'var(--text-title)'
+      <AnimatePresence>
+        {isModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 9999,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)',
+              padding: 16
             }}
-            onClick={(e) => e.stopPropagation()}
+            onClick={() => !activeCall && setIsModalOpen(false)}
           >
-            <button 
-              onClick={closeModal}
-              className="absolute top-5 right-5 transition-colors hover:text-primary"
-              style={{ color: 'var(--text-muted)' }}
+            <motion.div
+              initial={{ y: 100, scale: 0.9, opacity: 0 }}
+              animate={{ y: 0, scale: 1, opacity: 1 }}
+              exit={{ y: 100, scale: 0.9, opacity: 0 }}
+              transition={{ type: 'spring', damping: 20 }}
+              style={{
+                width: '100%', maxWidth: 380,
+                background: '#0a0a1a',
+                borderRadius: 40,
+                overflow: 'hidden',
+                border: '1px solid rgba(255,255,255,0.08)',
+                boxShadow: '0 0 80px rgba(0,0,0,0.6)',
+                display: 'flex', flexDirection: 'column',
+                maxHeight: '92vh'
+              }}
+              onClick={e => e.stopPropagation()}
             >
-              <X size={20} />
-            </button>
-
-            <VoiceOrb isSpeaking={isSpeaking} isListening={isListening} />
-
-            <div className="text-center mb-6">
-              <h3 className="text-xl font-black tracking-tighter mb-0.5" style={{ color: 'var(--text-title)' }}>Nexus AI</h3>
-              <p className="text-[10px] text-primary uppercase font-black tracking-[0.2em] leading-none">Medical Node 01</p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3 mb-6">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
-                <button
-                  key={num}
-                  onClick={() => handleOptionSelected(num, recognition)}
-                  style={{ 
-                    background: selectedOption === num ? 'var(--primary-color)' : 'var(--bg-main)',
-                    borderColor: selectedOption === num ? 'var(--primary-color)' : 'var(--border-color)',
-                    color: selectedOption === num ? '#000' : 'var(--text-title)'
-                  }}
-                  className={`aspect-square rounded-xl flex flex-col items-center justify-center transition-all duration-300 border shadow-sm active:scale-90`}
-                >
-                  <span className="text-lg font-black leading-none mb-1">{num}</span>
-                  <span className="text-[8px] uppercase font-black tracking-tighter opacity-70">
-                    {num === 1 ? 'Health' : num === 2 ? 'Symptoms' : num === 3 ? 'Meds' : num === 4 ? 'Appt' : num === 5 ? 'SOS' : num === 6 ? 'Issue' : num === 7 ? 'Rate' : num === 8 ? 'Other' : 'Admin'}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div className="flex justify-center flex-col items-center gap-3">
-              <div className={`px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-black uppercase tracking-[0.2em] ${isListening || isSpeaking ? 'text-primary animate-pulse' : 'text-slate-500'}`}>
-                {isListening ? "Listening..." : isSpeaking ? "Speaking..." : "Idle"}
+              {/* Header */}
+              <div style={{
+                padding: '16px 24px',
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                background: 'linear-gradient(to bottom, rgba(255,255,255,0.05), transparent)'
+              }}>
+                <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                  {[3, 4, 5, 6].map((h, i) => (
+                    <div key={i} style={{ width: 6, height: h * 4, background: i === 3 ? 'white' : 'rgba(255,255,255,0.4)', borderRadius: 4 }} />
+                  ))}
+                  <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)', fontWeight: 700, marginLeft: 8 }}>LTE</span>
+                </div>
+                {!activeCall && (
+                  <button onClick={() => setIsModalOpen(false)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', padding: 8, borderRadius: 8 }}>
+                    <X size={20} />
+                  </button>
+                )}
               </div>
-              <p className="text-center text-[10px] font-bold italic leading-none opacity-50" style={{ color: 'var(--text-title)' }}>
-                {currentStep === 'menu' ? 'Select interface option' : currentStep === 'awaiting_problem' ? 'Transmit concern data' : 'Processing signal...'}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+
+              {/* AI Info Area */}
+              <div style={{ flex: 1, padding: '8px 24px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+                <motion.div
+                  animate={status === 'connected' ? { scale: [1, 1.05, 1] } : {}}
+                  transition={{ repeat: Infinity, duration: 4 }}
+                  style={{ position: 'relative', marginBottom: 16 }}
+                >
+                  <AIAvatar isConnected={status === 'connected'} />
+                  {status === 'connected' && (
+                    <motion.div
+                      animate={{ scale: [1, 1.5], opacity: [0.5, 0] }}
+                      transition={{ repeat: Infinity, duration: 1.5 }}
+                      style={{
+                        position: 'absolute', inset: -8,
+                        borderRadius: '50%',
+                        background: 'rgba(34,197,94,0.2)'
+                      }}
+                    />
+                  )}
+                </motion.div>
+
+                <h2 style={{ fontSize: 22, fontWeight: 900, color: 'white', marginBottom: 4 }}>Virtual Guide AI</h2>
+                <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', fontWeight: 700, letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 8 }}>
+                  MCC-MRF Innovation Park
+                </p>
+
+                {status === 'connected' ? (
+                  <span style={{ color: '#22c55e', fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                    <motion.div animate={{ scale: [1, 1.3, 1] }} transition={{ repeat: Infinity, duration: 1 }} style={{ width: 8, height: 8, background: '#22c55e', borderRadius: '50%' }} />
+                    {formatTimer(timer)}
+                  </span>
+                ) : (
+                  <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.15em', marginBottom: 8 }}>
+                    {statusLabel[status]}
+                  </span>
+                )}
+
+                <Waveform isActive={status === 'connected'} />
+
+                {/* Error display */}
+                {error && (
+                  <div style={{ margin: '8px 0', padding: '8px 12px', background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, fontSize: 11, color: '#f87171', maxWidth: '100%', wordBreak: 'break-word' }}>
+                    {error}
+                  </div>
+                )}
+
+                {/* Dialed Number */}
+                <div style={{ marginTop: 8, marginBottom: 4, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span style={{ fontSize: 32, fontWeight: 300, color: 'white', letterSpacing: '0.15em' }}>
+                    {dialedNumber}
+                  </span>
+                </div>
+              </div>
+
+              {/* Controls */}
+              <div style={{
+                background: 'rgba(255,255,255,0.04)',
+                backdropFilter: 'blur(20px)',
+                padding: '16px 16px 24px',
+                borderRadius: '40px 40px 0 0',
+                borderTop: '1px solid rgba(255,255,255,0.08)',
+                marginTop: 'auto'
+              }}>
+                {status === 'offline' || status === 'error' ? (
+                  <button
+                    onClick={initializeDevice}
+                    style={{
+                      width: '100%', padding: '20px',
+                      borderRadius: 24, background: 'white',
+                      color: 'black', border: 'none', cursor: 'pointer',
+                      fontWeight: 900, fontSize: 12,
+                      textTransform: 'uppercase', letterSpacing: '0.2em',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12
+                    }}
+                  >
+                    <ShieldCheck size={18} /> Setup Secure Channel
+                  </button>
+                ) : status === 'initializing' ? (
+                  <div style={{ textAlign: 'center', padding: 20 }}>
+                    <motion.div
+                      animate={{ rotate: 360 }}
+                      transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
+                      style={{ width: 32, height: 32, border: '3px solid rgba(255,255,255,0.2)', borderTop: '3px solid white', borderRadius: '50%', margin: '0 auto 12px' }}
+                    />
+                    <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>Establishing secure channel...</p>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    {/* Keypad */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px 16px', padding: '0 32px' }}>
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, '*', 0, '#'].map((key) => (
+                        <motion.button
+                          key={key}
+                          whileTap={{ scale: 0.85 }}
+                          onClick={() => sendDigit(key.toString())}
+                          style={{
+                            width: 56, height: 56, borderRadius: '50%',
+                            background: 'rgba(255,255,255,0.08)',
+                            border: '1px solid rgba(255,255,255,0.05)',
+                            color: 'white', fontSize: 20, fontWeight: 500,
+                            cursor: 'pointer', display: 'flex',
+                            flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                            margin: '0 auto'
+                          }}
+                        >
+                          {key}
+                        </motion.button>
+                      ))}
+                    </div>
+
+                    {/* Action Row */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px' }}>
+                      <button
+                        onClick={toggleMute}
+                        style={{
+                          width: 64, height: 64, borderRadius: '50%',
+                          background: isMuted ? 'white' : 'rgba(255,255,255,0.1)',
+                          color: isMuted ? 'black' : 'white',
+                          border: 'none', cursor: 'pointer',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          transition: 'all 0.2s'
+                        }}
+                      >
+                        {isMuted ? <MicOff size={24} /> : <Mic size={24} />}
+                      </button>
+
+                      {status === 'connected' || status === 'calling' ? (
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={hangup}
+                          style={{
+                            width: 80, height: 80, borderRadius: '50%',
+                            background: '#ef4444',
+                            border: 'none', cursor: 'pointer',
+                            color: 'white',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            boxShadow: '0 8px 24px rgba(239,68,68,0.4)'
+                          }}
+                        >
+                          <PhoneOff size={32} />
+                        </motion.button>
+                      ) : (
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={startCall}
+                          style={{
+                            width: 80, height: 80, borderRadius: '50%',
+                            background: '#22c55e',
+                            border: 'none', cursor: 'pointer',
+                            color: 'white',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            boxShadow: '0 8px 24px rgba(34,197,94,0.4)'
+                          }}
+                        >
+                          <Phone size={32} />
+                        </motion.button>
+                      )}
+
+                      <button
+                        onClick={deleteDigit}
+                        onContextMenu={e => { e.preventDefault(); setDialedNumber(''); }}
+                        style={{
+                          width: 64, height: 64, borderRadius: '50%',
+                          background: 'rgba(255,255,255,0.1)',
+                          border: 'none', cursor: 'pointer',
+                          color: 'white',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          transition: 'all 0.2s'
+                        }}
+                      >
+                        <Delete size={24} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

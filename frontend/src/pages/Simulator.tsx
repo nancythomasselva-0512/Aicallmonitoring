@@ -83,7 +83,7 @@ export default function Simulator() {
               <button 
                 type="submit" 
                 disabled={!testText}
-                className="w-full bg-primary text-black rounded-xl py-3 text-xs font-black uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full bg-primary text-force-white rounded-xl py-3 text-xs font-black uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 <Mic size={16} /> Submit Text Query
               </button>
@@ -105,7 +105,8 @@ export default function Simulator() {
                     <div className="w-12 h-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
                   </div>
                 </div>
-                <p className="font-bold uppercase tracking-widest text-[10px]">Waiting for connection signals...</p>
+                <p className="font-bold uppercase tracking-widest text-[10px] mb-2">Awaiting Intelligence Signals...</p>
+                <p className="text-[9px] opacity-40 max-w-[200px] text-center">Simulate a query using the left panel to see real-time AI classification and response logs.</p>
               </div>
             ) : (
               liveCalls.map((evt, i) => {
@@ -123,7 +124,7 @@ export default function Simulator() {
                 return (
                   <div key={i} className={`flex gap-4 ${isUser ? 'flex-row-reverse' : ''} animate-in slide-in-from-bottom-2`}>
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-lg ${
-                      isUser ? 'bg-zinc-800 text-white' : 'bg-primary text-black'
+                      isUser ? 'bg-zinc-800 text-white' : 'bg-primary text-white'
                     }`}>
                       {isUser ? <User size={18} /> : <Bot size={18} />}
                     </div>

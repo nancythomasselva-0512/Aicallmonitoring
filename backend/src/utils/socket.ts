@@ -1,4 +1,5 @@
 import { Server } from 'socket.io';
+import { handlePraveenSession } from '../controllers/praveenController';
 
 let io: Server;
 
@@ -12,6 +13,7 @@ export const initSocket = (server: any) => {
 
   io.on('connection', (socket) => {
     console.log('Dashboard connected:', socket.id);
+    handlePraveenSession(socket);
   });
 
   return io;

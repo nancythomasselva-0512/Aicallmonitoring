@@ -9,6 +9,12 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, 
   Tooltip, ResponsiveContainer 
 } from 'recharts';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
 
 const chartData = [
   { name: '08:00', calls: 120, satisfaction: 94 },
@@ -21,34 +27,55 @@ const chartData = [
 ];
 
 const StatCard = ({ title, value, icon: Icon, trend, isPositive }: any) => (
-  <div className="glass-card p-6 relative overflow-hidden group hover:scale-[1.02] transition-all duration-500">
-    <div className="absolute -right-4 -top-4 opacity-5 group-hover:opacity-10 transition-opacity" style={{ color: 'var(--text-main)' }}>
-      <Icon size={120} />
-    </div>
+  <div className="group relative">
+    {/* Animated Background Glow */}
+    <div className="absolute -inset-0.5 bg-gradient-to-r from-primary/50 to-secondary/50 rounded-3xl blur opacity-20 group-hover:opacity-60 transition duration-1000 group-hover:duration-200"></div>
     
-    <div className="flex justify-between items-start mb-4">
-      <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-        <Icon size={24} />
+    <div className="relative glass-card p-6 overflow-hidden flex flex-col justify-between h-48 hover:translate-y-[-8px] transition-all duration-500 cursor-pointer">
+      {/* Background Mesh Pattern */}
+      <div className="absolute inset-0 opacity-[0.03] pointer-events-none group-hover:opacity-[0.08] transition-opacity duration-500">
+        <div className="absolute top-0 left-0 w-full h-full" style={{ backgroundImage: 'radial-gradient(var(--primary-color) 1px, transparent 1px)', backgroundSize: '16px 16px' }}></div>
       </div>
-      <div className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg ${isPositive ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'}`}>
-        {isPositive ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-        {trend}
+
+      <div className="flex justify-between items-start z-10">
+        <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-primary group-hover:scale-110 group-hover:bg-primary/10 group-hover:border-primary/30 transition-all duration-500 shadow-lg">
+          <Icon size={28} className="group-hover:rotate-[12deg] transition-transform duration-500" />
+        </div>
+        <div className={cn(
+          "px-3 py-1.5 rounded-xl text-[10px] font-black tracking-tighter flex items-center gap-1 border shadow-sm transition-all duration-500",
+          isPositive ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border-rose-500/20"
+        )}>
+          {isPositive ? <ArrowUpRight size={14} strokeWidth={3} /> : <ArrowDownRight size={14} strokeWidth={3} />}
+          {trend}
+        </div>
       </div>
-    </div>
-    
-    <div className="space-y-1">
-      <h3 style={{ color: 'var(--text-muted)' }} className="text-sm font-semibold uppercase tracking-wider">{title}</h3>
-      <h2 style={{ color: 'var(--text-title)' }} className="text-4xl font-bold tracking-tight">{value}</h2>
+      
+      <div className="relative z-10">
+        <p style={{ color: 'var(--text-muted)' }} className="text-[10px] font-black uppercase tracking-[0.2em] mb-1 group-hover:text-primary transition-colors duration-500">{title}</p>
+        <div className="flex items-baseline gap-2">
+          <h2 style={{ color: 'var(--text-title)' }} className="text-4xl font-black tracking-tighter group-hover:scale-[1.02] origin-left transition-transform duration-500">{value}</h2>
+          <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+      </div>
+
+      {/* Decorative Corner Shimmer */}
+      <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-white/10 to-transparent skew-x-[-45deg] translate-x-32 group-hover:translate-x-[-150px] transition-transform duration-1000 ease-in-out pointer-events-none"></div>
     </div>
   </div>
 );
 
 export default function Dashboard() {
   const [stats, setStats] = useState({ 
-    totalCalls: 0, 
-    activeUsers: 0, 
-    aiPerformance: 0,
-    intentStats: [] 
+    totalCalls: 10, 
+    activeUsers: 3, 
+    aiPerformance: 95.4,
+    intentStats: [
+      { name: 'DSIR Lab Queries', value: 4 },
+      { name: 'Workspace Inquiries', value: 3 },
+      { name: 'Internship Onboarding', value: 1 },
+      { name: 'General Reception', value: 1 },
+      { name: 'Executive Escalations', value: 1 }
+    ] 
   });
   const [showConfig, setShowConfig] = useState(false);
   const [config, setConfig] = useState({
@@ -107,12 +134,12 @@ export default function Dashboard() {
             {/* Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(252,225,0,0.1)', border: '1px solid rgba(252,225,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Settings2 size={20} color="#FCE100" />
+                <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'var(--secondary-color)', opacity: 0.1, border: '1px solid var(--secondary-color)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Settings2 size={20} color="var(--secondary-color)" />
                 </div>
                 <div>
                   <p style={{ fontWeight: 700, fontSize: 16, color: 'var(--text-title)' }}>System Config</p>
-                  <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>Nexus Health — Core Parameters</p>
+                  <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>MCC-MRF Innovation Park — Parameters</p>
                 </div>
               </div>
               <button onClick={() => setShowConfig(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}><X size={20} /></button>
@@ -129,7 +156,7 @@ export default function Dashboard() {
               return (
                 <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0', borderBottom: '1px solid var(--border-color)' }}>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                    <Icon size={16} color={on ? '#FCE100' : 'var(--text-muted)'} />
+                    <Icon size={16} color={on ? 'var(--secondary-color)' : 'var(--text-muted)'} />
                     <div>
                       <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-title)' }}>{label}</p>
                       <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>{desc}</p>
@@ -137,9 +164,9 @@ export default function Dashboard() {
                   </div>
                   <div
                     onClick={() => toggle(key as keyof typeof config)}
-                    style={{ width: 44, height: 24, borderRadius: 100, background: on ? '#FCE100' : 'var(--border-color)', cursor: 'pointer', position: 'relative', transition: 'all 0.2s', flexShrink: 0 }}
+                    style={{ width: 44, height: 24, borderRadius: 100, background: on ? 'var(--secondary-color)' : 'var(--border-color)', cursor: 'pointer', position: 'relative', transition: 'all 0.2s', flexShrink: 0 }}
                   >
-                    <div style={{ position: 'absolute', top: 3, left: on ? 23 : 3, width: 18, height: 18, borderRadius: '50%', background: on ? '#000' : 'var(--text-muted)', transition: 'left 0.2s' }} />
+                    <div style={{ position: 'absolute', top: 3, left: on ? 23 : 3, width: 18, height: 18, borderRadius: '50%', background: on ? '#FFFFFF' : 'var(--text-muted)', transition: 'left 0.2s' }} />
                   </div>
                 </div>
               );
@@ -166,7 +193,7 @@ export default function Dashboard() {
             {/* Save */}
             <button
               onClick={() => { alert('Configuration saved!'); setShowConfig(false); }}
-              style={{ marginTop: 24, width: '100%', padding: '12px 0', background: '#FCE100', color: '#000', fontWeight: 800, fontSize: 14, borderRadius: 12, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'opacity 0.2s' }}
+              style={{ marginTop: 24, width: '100%', padding: '12px 0', background: 'var(--primary-color)', color: '#FFFFFF', fontWeight: 800, fontSize: 14, borderRadius: 12, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'opacity 0.2s' }}
             >
               <Save size={16} /> Save Configuration
             </button>
@@ -188,8 +215,8 @@ export default function Dashboard() {
             </button>
             <button
               onClick={() => setShowConfig(true)}
-              className="px-5 py-2.5 bg-primary text-dark font-bold rounded-xl hover:shadow-[0_0_20px_rgba(252,225,0,0.3)] transition-all active:scale-95"
-              style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+              className="px-5 py-2.5 bg-primary font-bold rounded-xl hover:shadow-[0_0_20px_rgba(0,174,239,0.3)] transition-all active:scale-95"
+              style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#FFFFFF' }}
             >
               <Settings2 size={15} /> System Config
             </button>
@@ -223,8 +250,8 @@ export default function Dashboard() {
               <AreaChart data={chartData}>
                 <defs>
                   <linearGradient id="colorCalls" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FCE100" stopOpacity={0.1}/>
-                    <stop offset="95%" stopColor="#FCE100" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="var(--secondary-color)" stopOpacity={0.1}/>
+                    <stop offset="95%" stopColor="var(--secondary-color)" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
@@ -249,12 +276,12 @@ export default function Dashboard() {
                     backdropFilter: 'blur(10px)',
                     color: 'var(--text-title)'
                   }}
-                  itemStyle={{ color: '#FCE100', fontWeight: 'bold' }}
+                  itemStyle={{ color: 'var(--secondary-color)', fontWeight: 'bold' }}
                 />
                 <Area 
                   type="monotone" 
                   dataKey="calls" 
-                  stroke="#FCE100" 
+                  stroke="var(--secondary-color)" 
                   strokeWidth={4} 
                   fillOpacity={1} 
                   fill="url(#colorCalls)" 

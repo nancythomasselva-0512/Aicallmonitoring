@@ -12,8 +12,8 @@ router.post('/login', async (req: Request, res: Response) => {
 
   try {
     const user = await prisma.user.findUnique({ where: { phone } });
-    if (!user || user.role !== 'ADMIN') {
-      return res.status(401).json({ error: 'Invalid credentials or not an admin' });
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid credentials' });
     }
 
     if (!user.password) {

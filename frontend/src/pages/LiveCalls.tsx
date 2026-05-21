@@ -125,7 +125,7 @@ export default function LiveCalls() {
         </div>
         <button 
           onClick={simulateDemo}
-          className="flex items-center gap-2 px-4 py-2 bg-primary/10 border border-primary/20 text-primary rounded-xl hover:bg-primary hover:text-black transition-all font-bold text-xs uppercase tracking-widest"
+          className="flex items-center gap-2 px-4 py-2 bg-primary/10 border border-primary/20 text-primary rounded-xl hover:bg-primary hover:text-force-white transition-all font-bold text-xs uppercase tracking-widest"
         >
           <PlayCircle size={16} /> Simulate Demo Call
         </button>
@@ -143,7 +143,7 @@ export default function LiveCalls() {
         {activeCallList.map(call => (
           <div 
             key={call.callSid} 
-            className={`glass-card flex flex-col overflow-hidden transition-all duration-300 ${selectedSid === call.callSid ? 'ring-2 ring-primary border-primary shadow-[0_0_30px_rgba(252,225,0,0.2)]' : ''}`}
+            className={`glass-card flex flex-col overflow-hidden transition-all duration-300 ${selectedSid === call.callSid ? 'ring-2 ring-primary border-primary shadow-[0_0_30px_rgba(0,174,239,0.2)]' : ''}`}
             style={{ background: 'var(--bg-surface)' }}
           >
             <div 
@@ -218,7 +218,7 @@ export default function LiveCalls() {
                 <button 
                   onClick={() => handleReply(call.callSid)} 
                   disabled={!selectedSid}
-                  className="bg-primary text-black px-4 rounded-xl hover:bg-yellow-400 active:scale-95 transition-all disabled:opacity-50"
+                  className="bg-primary text-white px-4 rounded-xl hover:bg-secondary active:scale-95 transition-all disabled:opacity-50"
                 >
                   <Send size={18} />
                 </button>

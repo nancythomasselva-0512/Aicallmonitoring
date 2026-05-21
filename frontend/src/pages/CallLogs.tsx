@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import { 
   Search, Filter, Phone, Clock, Tag, X, 
   MessageSquare, TrendingUp, TrendingDown, Minus, 
-  ChevronRight, Calendar, User, Info, Trash2
+  ChevronRight, Calendar, User, Info, Trash2, BrainCircuit
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -19,6 +19,14 @@ export default function CallLogs() {
   const [selectedLog, setSelectedLog] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  
+  // Filter state
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [activeFilters, setActiveFilters] = useState({
+    category: 'all',
+    status: 'all',
+    sentiment: 'all'
+  });
 
   useEffect(() => {
     setIsLoading(true);
@@ -55,12 +63,19 @@ export default function CallLogs() {
     setDeleteId(id);
   };
 
-  const filteredLogs = logs.filter((log: any) => 
-    log.intent.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    log.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (log.user?.name && log.user.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    (log.user?.phone && log.user.phone.includes(searchTerm))
-  );
+  const filteredLogs = logs.filter((log: any) => {
+    const matchesSearch = 
+      log.intent.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      log.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (log.user?.name && log.user.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (log.user?.phone && log.user.phone.includes(searchTerm));
+    
+    const matchesCategory = activeFilters.category === 'all' || log.category.toLowerCase() === activeFilters.category.toLowerCase();
+    const matchesStatus = activeFilters.status === 'all' || log.status.toLowerCase() === activeFilters.status.toLowerCase();
+    const matchesSentiment = activeFilters.sentiment === 'all' || log.sentiment.toLowerCase() === activeFilters.sentiment.toLowerCase();
+
+    return matchesSearch && matchesCategory && matchesStatus && matchesSentiment;
+  });
 
   const getSentimentIcon = (sentiment: string) => {
     switch (sentiment.toLowerCase()) {
@@ -164,10 +179,85 @@ export default function CallLogs() {
               className="w-full rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-primary/50 transition-all"
             />
           </div>
-          <button className="glass-button flex items-center gap-2" style={{ color: 'var(--text-title)' }}>
-            <Filter size={16} />
-            <span className="hidden sm:inline">Filters</span>
-          </button>
+          <div className="relative">
+            <button 
+              onClick={() => setIsFilterOpen(!isFilterOpen)}
+              className={cn(
+                "glass-button flex items-center gap-2",
+                (activeFilters.category !== 'all' || activeFilters.status !== 'all' || activeFilters.sentiment !== 'all') && "border-primary text-primary"
+              )} 
+              style={{ color: 'var(--text-title)' }}
+            >
+              <Filter size={16} />
+              <span className="hidden sm:inline">Filters</span>
+            </button>
+
+            {isFilterOpen && (
+              <div 
+                className="absolute right-0 mt-2 w-64 glass-card p-4 z-[1000] shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
+                style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}
+              >
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-[10px] font-black uppercase tracking-widest mb-2 block" style={{ color: 'var(--text-muted)' }}>Category</label>
+                    <select 
+                      value={activeFilters.category}
+                      onChange={(e) => setActiveFilters({ ...activeFilters, category: e.target.value })}
+                      className="w-full bg-main/50 border rounded-lg px-3 py-2 text-xs outline-none focus:border-primary transition-all"
+                      style={{ background: 'var(--bg-main)', borderColor: 'var(--border-color)', color: 'var(--text-title)' }}
+                    >
+                      <option value="all">All Categories</option>
+                      <option value="Support">Support</option>
+                      <option value="Billing">Billing</option>
+                      <option value="Sales">Sales</option>
+                      <option value="Technical">Technical</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-black uppercase tracking-widest mb-2 block" style={{ color: 'var(--text-muted)' }}>Status</label>
+                    <select 
+                      value={activeFilters.status}
+                      onChange={(e) => setActiveFilters({ ...activeFilters, status: e.target.value })}
+                      className="w-full bg-main/50 border rounded-lg px-3 py-2 text-xs outline-none focus:border-primary transition-all"
+                      style={{ background: 'var(--bg-main)', borderColor: 'var(--border-color)', color: 'var(--text-title)' }}
+                    >
+                      <option value="all">All Statuses</option>
+                      <option value="Completed">Completed</option>
+                      <option value="Under Review">Under Review</option>
+                      <option value="Needs Attention">Needs Attention</option>
+                      <option value="Transferred">Transferred</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-black uppercase tracking-widest mb-2 block" style={{ color: 'var(--text-muted)' }}>Sentiment</label>
+                    <select 
+                      value={activeFilters.sentiment}
+                      onChange={(e) => setActiveFilters({ ...activeFilters, sentiment: e.target.value })}
+                      className="w-full bg-main/50 border rounded-lg px-3 py-2 text-xs outline-none focus:border-primary transition-all"
+                      style={{ background: 'var(--bg-main)', borderColor: 'var(--border-color)', color: 'var(--text-title)' }}
+                    >
+                      <option value="all">All Sentiments</option>
+                      <option value="Positive">Stable (Positive)</option>
+                      <option value="Moderate">Moderate</option>
+                      <option value="Negative">Critical (Negative)</option>
+                    </select>
+                  </div>
+
+                  <button 
+                    onClick={() => {
+                      setActiveFilters({ category: 'all', status: 'all', sentiment: 'all' });
+                      setIsFilterOpen(false);
+                    }}
+                    className="w-full py-2 text-[10px] font-black uppercase tracking-widest text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all"
+                  >
+                    Reset Filters
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -262,7 +352,7 @@ export default function CallLogs() {
                         >
                           <Trash2 size={16} />
                         </button>
-                        <button className="p-2 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-black transition-all">
+                        <button className="p-2 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-force-white transition-all">
                           <ChevronRight size={18} />
                         </button>
                       </div>
@@ -331,34 +421,67 @@ export default function CallLogs() {
               </section>
 
               {/* Transcript Section */}
-              <section className="space-y-4">
-                <div className="flex items-center gap-2 text-[10px] font-black text-primary uppercase tracking-[0.2em]">
-                  <Tag size={14} /> Full Log Interface
+              <section className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-[10px] font-black text-primary uppercase tracking-[0.2em]">
+                    <Tag size={14} /> Full Log Interface
+                  </div>
+                  {selectedLog.option && (
+                    <div className="px-2 py-0.5 rounded-lg bg-primary/10 border border-primary/20 text-[9px] font-black text-primary uppercase">
+                      Option {selectedLog.option} Selected
+                    </div>
+                  )}
                 </div>
-                <div className="space-y-4">
+
+                <div className="space-y-6 relative before:absolute before:left-[19px] before:top-2 before:bottom-2 before:w-px before:bg-white/5">
                   {selectedLog.transcript?.split('. ').map((line: string, i: number) => {
-                    if (!line) return null;
-                    const isAI = line.startsWith('AI:');
+                    if (!line || line.length < 3) return null;
+                    const lowerLine = line.trim().toLowerCase();
+                    const isAI = lowerLine.startsWith('ai:') || lowerLine.startsWith('assistant:') || lowerLine.includes('neural agent:');
+                    const cleanLine = line.replace(/AI:|User:|Assistant:|User \(admin\):/gi, '').trim();
+                    
                     return (
-                      <div key={i} className={cn(
-                        "p-4 rounded-2xl text-xs flex gap-3 shadow-sm transition-all",
-                        isAI ? "bg-primary/5 border border-primary/20" : "bg-white/5 border border-black/5 ml-6"
-                      )} style={{ color: 'var(--text-title)' }}>
-                        <div className="flex-1">
-                          <span className={cn("font-black uppercase text-[8px] block mb-2 tracking-widest", isAI ? "text-primary" : "text-blue-500")}>
-                            {isAI ? 'Neural Agent' : 'External Node'}
-                          </span>
-                          <span className="font-medium leading-relaxed">{line.replace(/AI:|User:/, '').trim()}</span>
+                      <div key={i} className="relative pl-12 animate-in slide-in-from-left-4 duration-300" style={{ animationDelay: `${i * 0.1}s` }}>
+                        <div className={cn(
+                          "absolute left-0 top-0 w-10 h-10 rounded-full flex items-center justify-center border shadow-lg transition-transform hover:scale-110",
+                          isAI ? "bg-primary border-primary/50 text-white" : "bg-blue-500 border-blue-400/50 text-white"
+                        )}>
+                          {isAI ? <BrainCircuit size={18} /> : <User size={18} />}
+                        </div>
+                        
+                        <div className={cn(
+                          "p-5 rounded-2xl border transition-all hover:shadow-xl",
+                          isAI ? "bg-primary/5 border-primary/20" : "bg-blue-500/5 border-blue-500/20"
+                        )}>
+                          <div className="flex justify-between items-center mb-2">
+                            <span className={cn(
+                              "text-[9px] font-black uppercase tracking-widest",
+                              isAI ? "text-primary" : "text-blue-400"
+                            )}>
+                              {isAI ? 'AI Intelligence' : 'User Node (Speech)'}
+                            </span>
+                            <span className="text-[8px] font-bold opacity-30" style={{ color: 'var(--text-title)' }}>
+                              Verified Signal
+                            </span>
+                          </div>
+                          <p className="text-sm font-medium leading-relaxed" style={{ color: 'var(--text-title)' }}>
+                            {cleanLine}
+                          </p>
                         </div>
                       </div>
                     );
                   })}
+                  {!selectedLog.transcript && (
+                    <div className="text-center py-8 opacity-40 italic text-sm" style={{ color: 'var(--text-muted)' }}>
+                      No detailed transcript available for this node.
+                    </div>
+                  )}
                 </div>
               </section>
             </div>
 
             <div className="p-8 border-t" style={{ background: 'var(--bg-main)', borderColor: 'var(--border-color)' }}>
-              <button onClick={handleDownload} className="w-full py-4 bg-primary text-black font-black text-xs uppercase tracking-[0.2em] rounded-2xl hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-primary/20">
+              <button onClick={handleDownload} className="w-full py-4 bg-primary text-force-white font-black text-xs uppercase tracking-[0.2em] rounded-2xl hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-primary/20">
                 Generate Secure Export
               </button>
             </div>
