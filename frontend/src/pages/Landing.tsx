@@ -412,226 +412,253 @@ const Landing = () => {
             gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
             gap: '30px'
           }}>
+            {/* Key 1 to 8 Styles */}
+            <style>{`
+              .premium-keypad-card {
+                padding: 0;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+                background: linear-gradient(145deg, #ffffff 0%, #fffafa 100%);
+                border: 1px solid rgba(239, 68, 68, 0.1);
+                border-left: 4px solid #EF4444;
+                border-radius: 24px;
+                box-shadow: 0 10px 30px rgba(239, 68, 68, 0.05);
+                transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+                position: relative;
+                backdrop-filter: blur(10px);
+              }
+              .premium-keypad-card:hover {
+                transform: translateY(-8px);
+                box-shadow: 0 25px 50px rgba(239, 68, 68, 0.15);
+                border-color: rgba(239, 68, 68, 0.3);
+                border-left-color: #EF4444;
+              }
+              .premium-badge {
+                background: linear-gradient(135deg, #EF4444 0%, #901A1E 100%);
+                color: #FFFFFF;
+                box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+                padding: 6px 16px;
+                border-radius: 50px;
+                font-size: 12px;
+                font-weight: 800;
+                letter-spacing: 0.5px;
+              }
+              .premium-icon-box {
+                width: 48px;
+                height: 48px;
+                border-radius: 14px;
+                background: #FFFFFF;
+                box-shadow: 0 8px 20px rgba(239, 68, 68, 0.12);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin-bottom: 20px;
+                color: #EF4444;
+                border: 1px solid rgba(239, 68, 68, 0.05);
+                transition: transform 0.3s ease;
+              }
+              .premium-keypad-card:hover .premium-icon-box {
+                transform: scale(1.05);
+              }
+            `}</style>
+
             {/* Key 1 */}
-            <div className="option-card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <div className="premium-keypad-card">
               <div style={{ position: 'relative', width: '100%', height: '180px' }}>
-                <img src="/dsir_lab.jpg" alt="DSIR Lab" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                <div style={{
-                  position: 'absolute',
-                  top: '15px',
-                  right: '15px',
-                  background: 'rgba(255, 255, 255, 0.95)',
-                  color: '#901A1E',
-                  padding: '6px 14px',
-                  borderRadius: '50px',
-                  fontSize: '12px',
-                  fontWeight: 800,
-                  boxShadow: '0 4px 15px rgba(0,0,0,0.1)'
-                }}>
+                <img src="/mcc_mrf_mezzanine.png" alt="DSIR Lab & Research" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.4) 100%)' }}></div>
+                <div style={{ position: 'absolute', top: '16px', right: '16px' }} className="premium-badge">
                   Keypad 1
                 </div>
               </div>
-              <div style={{ padding: '25px', flex: 1 }}>
-                <div style={{ width: '45px', height: '45px', borderRadius: '12px', background: 'rgba(14, 22, 38, 0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '16px', color: '#901A1E' }}>
-                  <Microscope size={22} />
+              <div style={{ padding: '25px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <div className="premium-icon-box">
+                  <Microscope size={24} strokeWidth={2} />
                 </div>
-                <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0E1626', marginBottom: '10px' }}>DSIR Lab & Research</h3>
-                <p style={{ fontSize: '14px', color: '#64748B', lineHeight: 1.6 }}>
+                <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0E1626', marginBottom: '12px', letterSpacing: '-0.5px' }}>DSIR Lab & Research</h3>
+                <p style={{ fontSize: '15px', color: '#475569', lineHeight: 1.6, margin: 0 }}>
                   Access advanced research infrastructure, equipment listings, scientific protocols, and schedule experimental slots.
                 </p>
               </div>
             </div>
 
             {/* Key 2 */}
-            <div className="option-card">
-              <div style={{
-                position: 'absolute',
-                top: '20px',
-                right: '25px',
-                background: 'rgba(144, 26, 30, 0.1)',
-                color: '#901A1E',
-                padding: '6px 14px',
-                borderRadius: '50px',
-                fontSize: '12px',
-                fontWeight: 800
-              }}>
-                Keypad 2
+            <div className="premium-keypad-card">
+              <div style={{ position: 'relative', width: '100%', height: '180px' }}>
+                <img src="/mcc_mrf_mezzanine.png" alt="E-Café Networking" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.4) 100%)' }}></div>
+                <div style={{ position: 'absolute', top: '16px', right: '16px' }} className="premium-badge">
+                  Keypad 2
+                </div>
               </div>
-              <div style={{ width: '50px', height: '50px', borderRadius: '12px', background: 'rgba(14, 22, 38, 0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', color: '#901A1E' }}>
-                <Coffee size={24} />
+              <div style={{ padding: '25px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <div className="premium-icon-box">
+                  <Coffee size={24} strokeWidth={2} />
+                </div>
+                <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0E1626', marginBottom: '12px', letterSpacing: '-0.5px' }}>E-Café Networking</h3>
+                <p style={{ fontSize: '15px', color: '#475569', lineHeight: 1.6, margin: 0 }}>
+                  Connect with resident founders, schedule mentorship talks, or utilize the open cafeteria lounge for collaborative sessions.
+                </p>
               </div>
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0E1626', marginBottom: '10px' }}>E-Café Networking</h3>
-              <p style={{ fontSize: '14px', color: '#64748B', lineHeight: 1.6 }}>
-                Connect with resident founders, schedule mentorship talks, or utilize the open cafeteria lounge for collaborative sessions.
-              </p>
             </div>
 
             {/* Key 3 */}
-            <div className="option-card">
-              <div style={{
-                position: 'absolute',
-                top: '20px',
-                right: '25px',
-                background: 'rgba(144, 26, 30, 0.1)',
-                color: '#901A1E',
-                padding: '6px 14px',
-                borderRadius: '50px',
-                fontSize: '12px',
-                fontWeight: 800
-              }}>
-                Keypad 3
+            <div className="premium-keypad-card">
+              <div style={{ position: 'relative', width: '100%', height: '180px' }}>
+                <img src="/mcc_mrf_mezzanine.png" alt="Co-Working Workspace" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.4) 100%)' }}></div>
+                <div style={{ position: 'absolute', top: '16px', right: '16px' }} className="premium-badge">
+                  Keypad 3
+                </div>
               </div>
-              <div style={{ width: '50px', height: '50px', borderRadius: '12px', background: 'rgba(14, 22, 38, 0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', color: '#901A1E' }}>
-                <Layout size={24} />
+              <div style={{ padding: '25px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <div className="premium-icon-box">
+                  <Layout size={24} strokeWidth={2} />
+                </div>
+                <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0E1626', marginBottom: '12px', letterSpacing: '-0.5px' }}>Co-Working Workspace</h3>
+                <p style={{ fontSize: '15px', color: '#475569', lineHeight: 1.6, margin: 0 }}>
+                  Manage hot-desk reservations, dedicated cabins, high-speed fiber internet parameters, and dynamic workspace rentals.
+                </p>
               </div>
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0E1626', marginBottom: '10px' }}>Co-Working Workspace</h3>
-              <p style={{ fontSize: '14px', color: '#64748B', lineHeight: 1.6 }}>
-                Manage hot-desk reservations, dedicated cabins, high-speed fiber internet parameters, and dynamic workspace rentals.
-              </p>
             </div>
 
             {/* Key 4 */}
-            <div className="option-card">
-              <div style={{
-                position: 'absolute',
-                top: '20px',
-                right: '25px',
-                background: 'rgba(144, 26, 30, 0.1)',
-                color: '#901A1E',
-                padding: '6px 14px',
-                borderRadius: '50px',
-                fontSize: '12px',
-                fontWeight: 800
-              }}>
-                Keypad 4
+            <div className="premium-keypad-card">
+              <div style={{ position: 'relative', width: '100%', height: '180px' }}>
+                <img src="/mcc_mrf_mezzanine.png" alt="Pentagon Admin Office" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.4) 100%)' }}></div>
+                <div style={{ position: 'absolute', top: '16px', right: '16px' }} className="premium-badge">
+                  Keypad 4
+                </div>
               </div>
-              <div style={{ width: '50px', height: '50px', borderRadius: '12px', background: 'rgba(14, 22, 38, 0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', color: '#901A1E' }}>
-                <Building2 size={24} />
+              <div style={{ padding: '25px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <div className="premium-icon-box">
+                  <Building2 size={24} strokeWidth={2} />
+                </div>
+                <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0E1626', marginBottom: '12px', letterSpacing: '-0.5px' }}>Pentagon Admin Office</h3>
+                <p style={{ fontSize: '15px', color: '#475569', lineHeight: 1.6, margin: 0 }}>
+                  Inquire about incubation documentation, registrations, legal compliances, pricing plans, and startup approvals.
+                </p>
               </div>
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0E1626', marginBottom: '10px' }}>Pentagon Admin Office</h3>
-              <p style={{ fontSize: '14px', color: '#64748B', lineHeight: 1.6 }}>
-                Inquire about incubation documentation, registrations, legal compliances, pricing plans, and startup approvals.
-              </p>
             </div>
 
             {/* Key 5 */}
-            <div className="option-card">
-              <div style={{
-                position: 'absolute',
-                top: '20px',
-                right: '25px',
-                background: 'rgba(144, 26, 30, 0.1)',
-                color: '#901A1E',
-                padding: '6px 14px',
-                borderRadius: '50px',
-                fontSize: '12px',
-                fontWeight: 800
-              }}>
-                Keypad 5
+            <div className="premium-keypad-card">
+              <div style={{ position: 'relative', width: '100%', height: '180px' }}>
+                <img src="/mcc_mrf_mezzanine.png" alt="Internship Program" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.4) 100%)' }}></div>
+                <div style={{ position: 'absolute', top: '16px', right: '16px' }} className="premium-badge">
+                  Keypad 5
+                </div>
               </div>
-              <div style={{ width: '50px', height: '50px', borderRadius: '12px', background: 'rgba(14, 22, 38, 0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', color: '#901A1E' }}>
-                <Users size={24} />
+              <div style={{ padding: '25px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <div className="premium-icon-box">
+                  <Users size={24} strokeWidth={2} />
+                </div>
+                <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0E1626', marginBottom: '12px', letterSpacing: '-0.5px' }}>Internship Program</h3>
+                <p style={{ fontSize: '15px', color: '#475569', lineHeight: 1.6, margin: 0 }}>
+                  Submit student onboarding information, explore incubation internship projects, and register for skill development cohorts.
+                </p>
               </div>
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0E1626', marginBottom: '10px' }}>Internship Program</h3>
-              <p style={{ fontSize: '14px', color: '#64748B', lineHeight: 1.6 }}>
-                Submit student onboarding information, explore incubation internship projects, and register for skill development cohorts.
-              </p>
             </div>
 
             {/* Key 6 */}
-            <div className="option-card">
-              <div style={{
-                position: 'absolute',
-                top: '20px',
-                right: '25px',
-                background: 'rgba(144, 26, 30, 0.1)',
-                color: '#901A1E',
-                padding: '6px 14px',
-                borderRadius: '50px',
-                fontSize: '12px',
-                fontWeight: 800
-              }}>
-                Keypad 6
+            <div className="premium-keypad-card">
+              <div style={{ position: 'relative', width: '100%', height: '180px' }}>
+                <img src="/mcc_mrf_mezzanine.png" alt="Livero Art Work" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.4) 100%)' }}></div>
+                <div style={{ position: 'absolute', top: '16px', right: '16px' }} className="premium-badge">
+                  Keypad 6
+                </div>
               </div>
-              <div style={{ width: '50px', height: '50px', borderRadius: '12px', background: 'rgba(14, 22, 38, 0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', color: '#901A1E' }}>
-                <Zap size={24} />
+              <div style={{ padding: '25px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <div className="premium-icon-box">
+                  <Zap size={24} strokeWidth={2} />
+                </div>
+                <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0E1626', marginBottom: '12px', letterSpacing: '-0.5px' }}>Livero Art Work</h3>
+                <p style={{ fontSize: '15px', color: '#475569', lineHeight: 1.6, margin: 0 }}>
+                  Learn about creative labs, professional design consultations, copy-writing workshops, and media branding projects.
+                </p>
               </div>
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0E1626', marginBottom: '10px' }}>Livero Art Work</h3>
-              <p style={{ fontSize: '14px', color: '#64748B', lineHeight: 1.6 }}>
-                Learn about creative labs, professional design consultations, copy-writing workshops, and media branding projects.
-              </p>
             </div>
 
             {/* Key 7 */}
-            <div className="option-card">
-              <div style={{
-                position: 'absolute',
-                top: '20px',
-                right: '25px',
-                background: 'rgba(144, 26, 30, 0.1)',
-                color: '#901A1E',
-                padding: '6px 14px',
-                borderRadius: '50px',
-                fontSize: '12px',
-                fontWeight: 800
-              }}>
-                Keypad 7
+            <div className="premium-keypad-card">
+              <div style={{ position: 'relative', width: '100%', height: '180px' }}>
+                <img src="/mcc_mrf_mezzanine.png" alt="Event & Workshop Info" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.4) 100%)' }}></div>
+                <div style={{ position: 'absolute', top: '16px', right: '16px' }} className="premium-badge">
+                  Keypad 7
+                </div>
               </div>
-              <div style={{ width: '50px', height: '50px', borderRadius: '12px', background: 'rgba(14, 22, 38, 0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', color: '#901A1E' }}>
-                <Calendar size={24} />
+              <div style={{ padding: '25px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <div className="premium-icon-box">
+                  <Calendar size={24} strokeWidth={2} />
+                </div>
+                <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0E1626', marginBottom: '12px', letterSpacing: '-0.5px' }}>Event & Workshop Info</h3>
+                <p style={{ fontSize: '15px', color: '#475569', lineHeight: 1.6, margin: 0 }}>
+                  Reserve executive conference boardrooms, digital presentation suites, seminar halls, and investor pitch venues.
+                </p>
               </div>
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0E1626', marginBottom: '10px' }}>Meeting & Event Rooms</h3>
-              <p style={{ fontSize: '14px', color: '#64748B', lineHeight: 1.6 }}>
-                Reserve executive conference boardrooms, digital presentation suites, seminar halls, and investor pitch venues.
-              </p>
             </div>
 
             {/* Key 8 */}
-            <div className="option-card">
-              <div style={{
-                position: 'absolute',
-                top: '20px',
-                right: '25px',
-                background: 'rgba(144, 26, 30, 0.1)',
-                color: '#901A1E',
-                padding: '6px 14px',
-                borderRadius: '50px',
-                fontSize: '12px',
-                fontWeight: 800
-              }}>
-                Keypad 8
+            <div className="premium-keypad-card">
+              <div style={{ position: 'relative', width: '100%', height: '180px' }}>
+                <img src="/mcc_mrf_mezzanine.png" alt="General Support" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.4) 100%)' }}></div>
+                <div style={{ position: 'absolute', top: '16px', right: '16px' }} className="premium-badge">
+                  Keypad 8
+                </div>
               </div>
-              <div style={{ width: '50px', height: '50px', borderRadius: '12px', background: 'rgba(14, 22, 38, 0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', color: '#901A1E' }}>
-                <MapPin size={24} />
+              <div style={{ padding: '25px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <div className="premium-icon-box">
+                  <MapPin size={24} strokeWidth={2} />
+                </div>
+                <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0E1626', marginBottom: '12px', letterSpacing: '-0.5px' }}>General Support</h3>
+                <p style={{ fontSize: '15px', color: '#475569', lineHeight: 1.6, margin: 0 }}>
+                  Receive initial reception instructions, listen to general announcements, and speak with the AI chatbot for automated guidance.
+                </p>
               </div>
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0E1626', marginBottom: '10px' }}>Reception & AI Guide</h3>
-              <p style={{ fontSize: '14px', color: '#64748B', lineHeight: 1.6 }}>
-                Receive initial reception instructions, listen to general announcements, and speak with the AI chatbot for automated guidance.
-              </p>
             </div>
 
             {/* Key 9 */}
-            <div className="option-card" style={{ border: '2px solid rgba(144, 26, 30, 0.3)', background: 'rgba(144, 26, 30, 0.01)' }}>
-              <div style={{
-                position: 'absolute',
-                top: '20px',
-                right: '25px',
-                background: '#901A1E',
-                color: '#FFFFFF',
-                padding: '6px 14px',
-                borderRadius: '50px',
-                fontSize: '12px',
-                fontWeight: 800
-              }}>
-                Keypad 9
+            <div className="premium-keypad-card">
+              <div style={{ position: 'relative', width: '100%', height: '180px' }}>
+                <img src="/mcc_mrf_ceiling_interior.jpg" alt="Corporate office / executive cabin" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.5) 100%)' }}></div>
+                <div style={{ position: 'absolute', top: '16px', right: '16px' }} className="premium-badge">
+                  Keypad 9
+                </div>
               </div>
-              <div style={{ width: '50px', height: '50px', borderRadius: '12px', background: '#901A1E', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', color: '#FFFFFF' }}>
-                <PhoneCall size={24} />
+              <div style={{ padding: '25px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <div className="premium-icon-box">
+                  <PhoneCall size={24} strokeWidth={2} />
+                </div>
+                <h3 style={{ fontSize: '22px', fontWeight: 800, color: '#0E1626', marginBottom: '12px', letterSpacing: '-0.5px' }}>Speak with Executive</h3>
+                <p style={{ fontSize: '15px', color: '#475569', lineHeight: 1.6, margin: 0, marginBottom: '20px' }}>
+                  Directly connect with Innovation Park Coordinator for support, approvals, partnership discussions, or urgent assistance.
+                </p>
+                <div style={{ 
+                  marginTop: 'auto', 
+                  padding: '12px 16px', 
+                  background: '#FEF2F2', 
+                  borderRadius: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  border: '1px solid #FCA5A5'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 800, color: '#901A1E' }}>
+                    <PhoneCall size={16} /> +91 9600097807
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 800, color: '#059669' }}>
+                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981', display: 'inline-block', boxShadow: '0 0 8px rgba(16, 185, 129, 0.6)' }}></span>
+                    Available Now
+                  </div>
+                </div>
               </div>
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0E1626', marginBottom: '10px' }}>Speak with Executive</h3>
-              <p style={{ fontSize: '14px', color: '#64748B', lineHeight: 1.6 }}>
-                Instantly redirect your call through the Twilio trunk line directly to the Innovation Park coordinator at <strong>+91 9600097807</strong>.
-              </p>
             </div>
           </div>
         </div>
