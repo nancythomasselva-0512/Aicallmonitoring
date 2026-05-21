@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: var(--primary-color);
+  --color-secondary: var(--secondary-color);
+  --color-accent: #F4F4F4;
+  --color-dark: #002244;
+  --color-darker: #001122;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --bg-main: #FFFFFF;
+    --bg-surface: #F8FAFC;
+    --text-main: #334155;
+    --text-title: #0E1626;
+    --text-muted: #64748B;
+    --border-color: #E2E8F0;
+    --glass-bg: rgba(255, 255, 255, 0.85);
+    --glass-border: rgba(144, 26, 30, 0.1);
+    --sidebar-bg: #0E1626;
+    --sidebar-text: #FFFFFF;
+    --active-text: #FFFFFF;
+    --topbar-bg: rgba(255, 255, 255, 0.85);
+    --primary-color: #901A1E;
+    --secondary-color: #0E1626;
+  }
+
+  [data-theme='dark'] {
+    color-scheme: dark;
+    --bg-main: #0B0F19;
+    --bg-surface: #1E293B;
+    --text-main: #cbd5e1;
+    --text-title: #FFFFFF;
+    --text-muted: #94a3b8;
+    --border-color: rgba(255, 255, 255, 0.1);
+    --glass-bg: rgba(14, 22, 38, 0.6);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --sidebar-bg: #0B0F19;
+    --sidebar-text: #FFFFFF;
+    --active-text: #901A1E;
+    --topbar-bg: rgba(11, 15, 25, 0.85);
+    --primary-color: #EF4444;
+    --secondary-color: #38BDF8;
+  }
+  
+  body {
+    @apply antialiased font-sans;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    background-image: 
+      radial-gradient(at 0% 0%, rgba(144, 26, 30, 0.05) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(14, 22, 38, 0.05) 0px, transparent 50%);
+    min-height: 100vh;
+    margin: 0;
+    transition: background-color 0.3s, color 0.3s;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: var(--text-title);
+    @apply tracking-tight;
+  }
+
+  /* Global Overrides to handle hardcoded Tailwind classes in components */
+  [data-theme='light'] .text-white { color: var(--text-title) !important; }
+  .bg-black { background-color: var(--bg-main) !important; }
+  .bg-white\/5 { background-color: var(--glass-bg) !important; }
+  .bg-white\/10 { background-color: var(--border-color) !important; }
+  .border-white\/10 { border-color: var(--border-color) !important; }
+  .border-white\/5 { border-color: var(--border-color) !important; }
+  .text-slate-400 { color: var(--text-muted) !important; }
+  .text-slate-300 { color: var(--text-main) !important; }
+  .text-force-white { color: #FFFFFF !important; }
+  
+  /* High contrast text for primary/secondary buttons */
+  button.bg-primary, button.bg-secondary, .bg-primary button, .bg-secondary button {
+    color: #FFFFFF !important;
+  }
+  
+  /* Fix for sidebar text visibility - except for active links which handle their own contrast */
+  .fixed.w-72 span:not([style*="var(--active-text)"]), .fixed.w-72 p {
+    color: #FFFFFF !important;
+  }
+  .fixed.w-72 [style*="var(--text-muted)"], [style*="width: 288px"] [style*="var(--text-muted)"] {
+    color: rgba(255, 255, 255, 0.6) !important;
+  }
+}
+
+@layer components {
+  .glass-card {
+    background-color: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    @apply backdrop-blur-xl rounded-2xl shadow-sm;
+    transition: all 0.3s;
+  }
+  
+  .glass-button {
+    background-color: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    color: var(--text-main);
+    @apply px-4 py-2 rounded-xl transition-all duration-300 text-sm font-medium active:scale-95;
+  }
+
+  .glass-button:hover {
+    background-color: rgba(0, 174, 239, 0.1);
+  }
+
+  .status-badge {
+    @apply px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent; 
+}
+::-webkit-scrollbar-thumb {
+  background: var(--text-muted);
+  opacity: 0.2;
+  border-radius: 100px;
+}
+::-webkit-scrollbar-thumb:hover {
+  opacity: 0.5;
+}
+@keyframes pulseOrb {
+  0% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.8; }
+}
+
+@keyframes rotateOrb {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.1); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.modal-overlay {
+  z-index: 9999;
+  pointer-events: auto;
+}
+
+/* Sidebar Specific Overrides */
+.fixed.w-72 {
+  z-index: 1000 !important;
+  isolation: isolate;
+}
+
+.fixed.w-72 a {
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  position: relative;
+  z-index: 1001;
+}
+
+/* Prevent layout shift/overlap */
+.flex-1.ml-72 {
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
