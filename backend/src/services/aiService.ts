@@ -1,13 +1,32 @@
 import OpenAI from 'openai';
 
-// Initialize OpenAI client
-console.log('[AI Service] Initializing OpenAI Client...');
-const apiKey = process.env.OPENAI_API_KEY;
-const isValidOpenAIKey = apiKey && apiKey.startsWith('sk-');
-console.log('[AI Service] API Key present:', !!apiKey);
-console.log('[AI Service] Valid OpenAI key format:', isValidOpenAIKey);
+// Initialize AI client supporting both OpenAI and Llama (Ollama / Groq / OpenRouter / etc.)
+console.log('[AI Service] Initializing AI Client...');
 
-const openai = isValidOpenAIKey ? new OpenAI({ apiKey }) : null;
+const openaiKey = process.env.OPENAI_API_KEY;
+const llamaKey = process.env.LLAMA_API_KEY;
+const llamaBaseUrl = process.env.LLAMA_API_BASE; // e.g. "http://localhost:11434/v1" or "https://api.groq.com/openai/v1"
+const llamaModel = process.env.LLAMA_MODEL || 'llama3';
+
+let openai: OpenAI | null = null;
+let activeModel = 'gpt-4o-mini';
+
+if (llamaKey && llamaBaseUrl) {
+  console.log(`[AI Service] 🦙 Initializing Llama provider...`);
+  console.log(`[AI Service] Base URL: ${llamaBaseUrl}`);
+  console.log(`[AI Service] Model: ${llamaModel}`);
+  openai = new OpenAI({
+    apiKey: llamaKey,
+    baseURL: llamaBaseUrl,
+  });
+  activeModel = llamaModel;
+} else if (openaiKey && openaiKey.startsWith('sk-')) {
+  console.log(`[AI Service] 🧠 Initializing OpenAI client...`);
+  openai = new OpenAI({ apiKey: openaiKey });
+  activeModel = 'gpt-4o-mini';
+} else {
+  console.log(`[AI Service] ⚠️ No AI keys configured. Using local keyword-matching engine.`);
+}
 
 // Memory cache for active call sessions
 const sessions: Record<string, any[]> = {};
@@ -102,12 +121,11 @@ export const processSpeech = async (callSid: string, text: string) => {
   sessions[callSid].push({ role: 'user', content: text });
 
   try {
-    const modelName = 'gpt-4o-mini';
-    console.log(`[AI Service] Using model: ${modelName}`);
+    console.log(`[AI Service] Using model: ${activeModel}`);
     
     // 1. Generate Conversational Response
     const completion = await openai.chat.completions.create({
-      model: modelName,
+      model: activeModel,
       messages: sessions[callSid],
       temperature: 0.7,
       max_tokens: 250,
@@ -119,19 +137,37 @@ export const processSpeech = async (callSid: string, text: string) => {
     sessions[callSid].push({ role: 'assistant', content: responseText });
 
     // 2. Fast Classification Pass
-    const classification = await openai.chat.completions.create({
-      model: modelName,
-      messages: [
-        { 
-          role: 'system', 
-          content: 'Classify into JSON: { "category": "General|Support|Emergency|Inquiry", "priority": "low|medium|high|emergency", "summary": "string", "isResolved": boolean }' 
-        },
-        { role: 'user', content: `Text: ${text}\nAI: ${responseText}` }
-      ],
-      response_format: { type: 'json_object' }
-    });
+    let result = { category: 'General', priority: 'low', summary: text, isResolved: false };
+    try {
+      const classification = await openai.chat.completions.create({
+        model: activeModel,
+        messages: [
+          { 
+            role: 'system', 
+            content: 'Classify into JSON: { "category": "General|Support|Emergency|Inquiry", "priority": "low|medium|high|emergency", "summary": "string", "isResolved": boolean }' 
+          },
+          { role: 'user', content: `Text: ${text}\nAI: ${responseText}` }
+        ],
+        // Conditionally apply response_format if compatible
+        ...(activeModel.includes('gpt') ? { response_format: { type: 'json_object' } } : {})
+      });
 
-    const result = JSON.parse(classification.choices[0].message.content || "{}");
+      const classificationText = classification.choices[0].message.content || "{}";
+      const cleanJson = classificationText.substring(
+        classificationText.indexOf('{'),
+        classificationText.lastIndexOf('}') + 1
+      ) || '{}';
+      
+      const parsed = JSON.parse(cleanJson);
+      result = {
+        category: parsed.category || 'General',
+        priority: parsed.priority || 'low',
+        summary: parsed.summary || text,
+        isResolved: parsed.isResolved || false
+      };
+    } catch (classErr) {
+      console.warn('[AI Service] Classification pass failed or was unsupported by Llama provider. Using defaults.');
+    }
 
     return {
       category: result.category || 'General',

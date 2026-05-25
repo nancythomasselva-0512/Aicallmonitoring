@@ -214,6 +214,17 @@ const IVR_CATEGORIES: Record<string, string> = {
   '9': 'Speak with Executive',
 };
 
+const IVR_DESCRIPTIONS: Record<string, string> = {
+  '1': "Our DSIR Lab is a state-of-the-art research facility recognized for industrial research, carrying high-end scientific equipment and hosting innovative deep-tech research teams.",
+  '2': "The E-Café is our modern, vibrant dining space designed for networking, high-speed internet access, and refreshing snacks to fuel your creative energy throughout the day.",
+  '3': "Our premium workspaces include flexible hot-desking, dedicated private office cabins, and high-speed Wi-Fi, perfect for growing startups, freelancers, and innovators.",
+  '4': "The Pentagon Office space houses our administrative headquarters, providing strategic support services, corporate governance facilities, and project advisory offices.",
+  '5': "Our Internship program offers hands-on engineering, product development, and business management experience, connecting top academic talent with high-growth startup teams.",
+  '6': "The Livero Art Work gallery is our creative hub showcasing local and international artistic creations, inspiring fusion between design thinking and technological innovation.",
+  '7': "We offer fully equipped corporate meeting rooms with advanced presentation screens, dynamic audio systems, and conference capabilities to facilitate high-impact discussions.",
+  '8': "Our main Reception desk assists with general visitor check-ins, parcel handling, vendor coordination, and general orientation within the Innovation Park campus.",
+};
+
 export const ivrVoice = async (req: Request, res: Response) => {
   const twiml = new VoiceResponse();
   const gather = twiml.gather({
@@ -236,26 +247,21 @@ export const ivrHandleKey = async (req: Request, res: Response) => {
   console.log(`User clicked digit: ${Digits} for Call ${CallSid}`);
 
   const categoryName = IVR_CATEGORIES[Digits] || 'Other Support';
+  const categoryDescription = IVR_DESCRIPTIONS[Digits] || '';
 
-  // Update CallLog with the clicked option
+  // Update CallLog with the clicked option safely for SQLite
   try {
+    const log = await prisma.callLog.findUnique({ where: { callSid: CallSid } });
+    const currentTranscript = log?.transcript || '';
+    
     await prisma.callLog.update({
       where: { callSid: CallSid },
       data: { 
         selectedOption: Digits,
         category: categoryName,
-        transcript: { append: `System: User selected option ${Digits} (${categoryName})\n` } as any // Prisma doesn't support append on string, we'll fetch and update if needed
+        transcript: currentTranscript + `System: User selected option ${Digits} (${categoryName})\n`
       }
     });
-    
-    // Actually, prisma sqlite doesn't support append. Let's do it manually.
-    const log = await prisma.callLog.findUnique({ where: { callSid: CallSid } });
-    if (log) {
-      await prisma.callLog.update({
-        where: { callSid: CallSid },
-        data: { transcript: log.transcript + `System: User selected option ${Digits} (${categoryName})\n` }
-      });
-    }
   } catch (err) {
     console.error("IVR Key Log Error:", err);
   }
@@ -264,14 +270,25 @@ export const ivrHandleKey = async (req: Request, res: Response) => {
     twiml.say({ voice: 'Polly.Joanna-Neural' }, "Connecting you to the executive. Please hold.");
     twiml.dial('+919600097807');
   } else {
-    twiml.say({ voice: 'Polly.Joanna-Neural' }, `You selected ${categoryName}. Please ask your question in detail so I can guide you.`);
-    twiml.gather({
+    // 1. Play category confirmation and the description outside Gather to avoid DTMF beep false-triggering
+    const descriptionPrompt = categoryDescription 
+      ? `You selected ${categoryName}. ${categoryDescription}`
+      : `You selected ${categoryName}.`;
+
+    twiml.say({ voice: 'Polly.Joanna-Neural' }, descriptionPrompt);
+    
+    // 2. Start Gather for speech with question prompt nested
+    const gather = twiml.gather({
       input: ['speech'],
       action: '/api/call/gather',
       method: 'POST',
-      timeout: 5,
+      timeout: 6,
       speechTimeout: 'auto'
     });
+    gather.say({ voice: 'Polly.Joanna-Neural' }, `Please ask your question in detail so I can guide you.`);
+
+    // 3. Prevent premature hangup if the user remains silent
+    twiml.redirect({ method: 'POST' }, '/api/call/gather');
   }
 
   res.type('text/xml');
